@@ -17,8 +17,10 @@ html,body{height:100%}
 body{margin:0;color-scheme:dark;background:radial-gradient(120% 80% at 50% 30%,#17635a,var(--night) 45%,var(--deep));color:var(--paper);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow:hidden}
 button{font:inherit;cursor:pointer;min-height:46px;border:0;border-radius:23px;padding:0 24px;background:var(--red);color:#fff;font-weight:600}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-.stage{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:26px;padding:60px 18px 70px;opacity:0;visibility:hidden;transition:opacity .8s,visibility .8s}
+.stage{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:26px;padding:60px 18px 70px;opacity:0;visibility:hidden;transition:opacity .8s}
 .stage.on{opacity:1;visibility:visible}
+/* said outright: browsers sometimes keep the old inherited 'hidden' on text changed while hidden */
+#s0.on *,#sw.on *,#sn.on *,#s2.on *{visibility:visible}
 .hand{font-family:Caveat,cursive;font-weight:700;line-height:1.05;margin:0;text-align:center;overflow-wrap:anywhere}
 #sky{position:fixed;inset:0;width:100%;height:100%}
 .spark{position:fixed;width:22px;height:22px;fill:var(--gold);pointer-events:none;z-index:5}
@@ -132,7 +134,7 @@ button{font:inherit;cursor:pointer;min-height:46px;border:0;border-radius:23px;p
 </style>
 <button id="mute" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/><path class="x" d="M17 9.500l5 5m0-5l-5 5"/></svg></button>
 
-<script src="letters.js"></script>
+<script src="letters.js?v=2"></script>
 <script>
 {
 /* ---- interface texts (letters are in letters.js): every text on the page, by language ---- */
@@ -313,7 +315,8 @@ async function open(){
  s2.style.transition='none';s2.classList.add('on');s2.scrollTop=0;
  const to=L.getBoundingClientRect(),k=from.width/to.width,hide=Math.max(0,to.height-from.height/k);
  q('.sheet').style.visibility='hidden';
- for(const c of L.children)go(c,{opacity:[0,0,1]},1300,'linear');
+ const fades=[...L.children].map(c=>c.animate({opacity:[0,0,1]},{duration:still?1:1300,easing:'linear'}));  // no fill: ends as plain visible text
+ run.push(...fades);
  go(env,{transform:[`translateY(${H*.42}px)`,`translateY(${innerHeight}px)`]},900,'ease-in');
  await go(L,{transform:[`translate(${from.left-to.left}px,${from.top-to.top}px) scale(${k})`,'none'],clipPath:[`inset(0 0 ${hide}px 0 round 4px)`,'inset(0 0 0 0 round 4px)']},1000);
  run.pop().cancel();                                                                    // give the letter its shadow back
