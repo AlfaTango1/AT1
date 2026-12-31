@@ -139,7 +139,7 @@ button{font:inherit;cursor:pointer;min-height:46px;border:0;border-radius:23px;p
 {
 /* ---- interface texts (letters are in letters.js): every text on the page, by language ---- */
 const TEXT={
-uz:{ask:"Siz Avazbek uchun kimsiz?",askname:"Ismingizni yozing",go:"Xatni olish",to:"Kimga:",hint:"Ochish uchun xatga bosing",next:"Yulduzlarga qarash",wait:"Yulduzlar yig‘ilyapti…",wish:"Yangi yil muborak!",line:"Osmondagi har bir yulduz — mening bir ezgu tilagim.",again:"Boshidan ko‘rish",pic:"Rasmni ko‘rish",art:["Yangi yil","muborak!"]},
+uz:{ask:"Siz Avazbek uchun kimsiz?",askname:"Ismingizni yozing",go:"Xatni olish",to:"Kimga:",hint:"Ochish uchun xatga bosing",next:"Yulduzlarga qarash",wait:"Yulduzlar yig‘ilyapti…",wish:"Yangi yilingiz bilan!",line:"Osmondagi har bir yulduz — mening bir ezgu tilagim.",again:"Boshidan ko‘rish",pic:"Rasmni ko‘rish",art:["Yangi yil","muborak!"]},
 ru:{ask:"Кем вы являетесь для Авазбека?",askname:"Введите своё имя",go:"Получить письмо",to:"Кому:",hint:"Нажмите на письмо, чтобы открыть",next:"Посмотреть на звёзды",wait:"Звёзды собираются…",wish:"С Новым годом!",line:"Каждая звезда на этом небе — моё доброе пожелание.",again:"Посмотреть сначала",pic:"Показать картинку",art:["С Новым","годом!"]},
 en:{ask:"Who are you to Avazbek?",askname:"Enter your name",go:"Get my letter",to:"To:",hint:"Tap the letter to open it",next:"Look at the stars",wait:"The stars are gathering…",wish:"Happy New Year!",line:"Every star in this sky is a kind wish for you.",again:"Watch again",pic:"Show the picture",art:["Happy","New Year!"]}
 };
@@ -177,11 +177,15 @@ function picture(){
 }
 let img=new Image(),ready=Promise.resolve();
 const texts=()=>document.querySelectorAll('[data-t]').forEach(e=>e.textContent=D[e.dataset.t]||'');
-function load(){
+/* photo-uz.jpg, photo-ru.jpg, photo-en.jpg; the drawn picture is used only if a photo cannot load */
+const fetchImg=src=>new Promise((ok,no)=>{const n=new Image();n.onload=()=>ok(n);n.onerror=no;n.src=src});
+let turn=0;
+function load(src){
+ const mine=++turn;
  texts();
  $('env').setAttribute('aria-label',D.hint);$('pic').setAttribute('aria-label',D.pic);$('photo').alt=D.wish+' 2027';
  const fonts=Promise.all([document.fonts.load('700 100px Caveat',D.wish+'2027'),document.fonts.load('600 12px "Golos Text"',D.wish)]).catch(()=>{});
- return ready=Promise.race([fonts,new Promise(r=>setTimeout(r,2500))]).then(()=>new Promise((ok,no)=>{const n=new Image();n.onload=()=>{img=n;ok()};n.onerror=no;n.src=picture()})).then(()=>{$('photo').src=img.src;build()})
+ return ready=Promise.race([fonts,new Promise(r=>setTimeout(r,2500))]).then(()=>src?fetchImg(src).catch(()=>fetchImg(picture())):fetchImg(picture())).then(n=>{if(mine!==turn)return;img=n;$('photo').src=n.src;build()})
 }
 
 /* ---- stars ---- */
@@ -284,11 +288,11 @@ let busy=false,run=[];
 const lock=v=>{busy=v};
 /* every movement goes through here, so reset() can undo all of them */
 const go=(el,k,ms,ease='cubic-bezier(.45,.05,.25,1)')=>{const a=el.animate(k,{duration:still?1:ms,easing:ease,fill:'both'});run.push(a);return a.finished};
-let lang='uz',role;
+let lang='uz',role;const photo=l=>`photo-${l}.jpg`;
 /* on the envelope when no name is asked: father, mother, grandfather, grandmother */
 const KIN={uz:['Dadamga','Onajonimga','Bobojonimga','Buvijonimga'],ru:['Моему папе','Моей маме','Моему дедушке','Моей бабушке'],en:['My dad','My mum','My grandpa','My grandma']};
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
- lang=b.dataset.lang;D=TEXT[lang];document.documentElement.lang=lang;music();texts();
+ lang=b.dataset.lang;D=TEXT[lang];fetchImg(photo(lang)).catch(()=>{});document.documentElement.lang=lang;music();texts();
  $('roles').replaceChildren(...LETTERS[lang].flatMap(([title,list])=>{
   const h=document.createElement('h3'),g=document.createElement('div');h.textContent=title;g.className='grid';
   g.append(...list.map(o=>{const e=document.createElement('button');e.textContent=o[0];e.onclick=()=>choose(o);return e}));return[h,g]}));
@@ -296,7 +300,7 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
 function choose(o){role=o;if(o[1].includes('{n}')){show('sn');setTimeout(()=>$('nm').focus({preventScroll:true}),350)}else letter('')}
 function letter(n){
  const[,hello,body,sign]=role,to=n||KIN[lang][LETTERS[lang][0][1].indexOf(role)];
- D={...TEXT[lang],name:to,hello:hello.replace('{n}',()=>n),body,sign};$('nm').blur();show('s1');load()}
+ D={...TEXT[lang],name:to,hello:hello.replace('{n}',()=>n),body,sign};$('nm').blur();show('s1');load(photo(lang))}
 $('nm').oninput=()=>$('go').disabled=!$('nm').value.trim();
 $('nameform').onsubmit=e=>{e.preventDefault();let n=$('nm').value.trim().replace(/\s+/g,' ');if(!n)return;letter(n[0].toUpperCase()+n.slice(1))};
 $('backbtn').onclick=()=>{if(busy)return;show(here==='sw'?'s0':here==='sn'?'sw':role[1].includes('{n}')?'sn':'sw')};
