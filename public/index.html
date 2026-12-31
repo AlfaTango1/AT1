@@ -61,7 +61,7 @@ button{font:inherit;cursor:pointer;min-height:46px;border:0;border-radius:23px;p
 </style>
 <section class="stage" id="sw"><h2 class="hand" data-t="ask"></h2><div id="roles"></div></section>
 <section class="stage" id="sn"><h2 class="hand" id="askname" data-t="askname"></h2>
- <form id="nameform"><input id="nm" maxlength="24" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" aria-labelledby="askname"><button id="go" data-t="go" disabled></button></form></section>
+ <form id="nameform"><input id="nm" maxlength="40" autocomplete="given-name" autocapitalize="words" enterkeyhint="done" aria-labelledby="askname"><button id="go" data-t="go" disabled></button></form></section>
 <button id="backbtn" aria-label="Orqaga / Назад / Back" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
 
 <style>
@@ -134,7 +134,7 @@ button{font:inherit;cursor:pointer;min-height:46px;border:0;border-radius:23px;p
 </style>
 <button id="mute" aria-label="Mute" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11"/><path class="x" d="M17 9.500l5 5m0-5l-5 5"/></svg></button>
 
-<script src="letters.js?v=2"></script>
+<script src="letters.js?v=3"></script>
 <script>
 {
 /* ---- interface texts (letters are in letters.js): every text on the page, by language ---- */
@@ -285,6 +285,8 @@ const lock=v=>{busy=v};
 /* every movement goes through here, so reset() can undo all of them */
 const go=(el,k,ms,ease='cubic-bezier(.45,.05,.25,1)')=>{const a=el.animate(k,{duration:still?1:ms,easing:ease,fill:'both'});run.push(a);return a.finished};
 let lang='uz',role;
+/* on the envelope when no name is asked: father, mother, grandfather, grandmother */
+const KIN={uz:['Dadamga','Onajonimga','Bobojonimga','Buvijonimga'],ru:['Моему папе','Моей маме','Моему дедушке','Моей бабушке'],en:['My dad','My mum','My grandpa','My grandma']};
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
  lang=b.dataset.lang;D=TEXT[lang];document.documentElement.lang=lang;music();texts();
  $('roles').replaceChildren(...LETTERS[lang].flatMap(([title,list])=>{
@@ -293,7 +295,7 @@ document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
  $('sw').scrollTop=0;show('sw')});
 function choose(o){role=o;if(o[1].includes('{n}')){show('sn');setTimeout(()=>$('nm').focus({preventScroll:true}),350)}else letter('')}
 function letter(n){
- const[,hello,body,sign]=role,to=n||hello.replace('!','');
+ const[,hello,body,sign]=role,to=n||KIN[lang][LETTERS[lang][0][1].indexOf(role)];
  D={...TEXT[lang],name:to,hello:hello.replace('{n}',()=>n),body,sign};$('nm').blur();show('s1');load()}
 $('nm').oninput=()=>$('go').disabled=!$('nm').value.trim();
 $('nameform').onsubmit=e=>{e.preventDefault();let n=$('nm').value.trim().replace(/\s+/g,' ');if(!n)return;letter(n[0].toUpperCase()+n.slice(1))};
